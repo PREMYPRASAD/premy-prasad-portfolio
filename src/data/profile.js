@@ -28,7 +28,7 @@ export const skillGroups = [
   {
     id: 'devops',
     title: 'DevOps & Cloud',
-    items: ['Docker', 'Kubernetes', 'GitHub Actions (CI/CD)', 'Terraform', 'GCP (Cloud Run)', 'Git', 'Linux', 'Nginx'],
+    items: ['Docker', 'Kubernetes', 'Terraform', 'Ansible', 'GitHub Actions (CI/CD)', 'GCP (Cloud Run)', 'AWS (Basics)', 'Git', 'Linux', 'Nginx'],
   },
   {
     id: 'cyber',
@@ -106,7 +106,7 @@ export const projects = [
     description:
       'Production React + Vite portfolio containerized with multi-stage Docker & Nginx, provisioned via Terraform on GCP Cloud Run & Artifact Registry, and continuously deployed with GitHub Actions.',
     tags: ['React', 'Terraform', 'GCP Cloud Run', 'GitHub Actions', 'Docker', 'Nginx'],
-    link: 'https://github.com/PREMYPRASAD',
+    link: 'https://github.com/PREMYPRASAD/premy-prasad-portfolio',
   },
   {
     badge: 'Data Science & ML',
