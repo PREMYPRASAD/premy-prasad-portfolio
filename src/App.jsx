@@ -377,7 +377,7 @@ export default function App() {
                     <Linkedin size={18} />
                     <span>LinkedIn</span>
                   </div>
-                  <span className="contact-val">in/premy-prasad-95a</span>
+                  <span className="contact-val">in/premy-prasad-95ab7696</span>
                   <span className="contact-hint">Open Profile &rarr;</span>
                 </a>
 

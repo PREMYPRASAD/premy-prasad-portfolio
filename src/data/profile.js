@@ -5,7 +5,7 @@ export const profile = {
   location: 'Kollam / Thiruvananthapuram, India',
   email: 'premynithin23@gmail.com',
   phones: ['8281628220', '8590066548'],
-  linkedin: 'https://www.linkedin.com/in/premy-prasad-95a',
+  linkedin: 'https://www.linkedin.com/in/premy-prasad-95ab7696',
   github: 'https://github.com/PREMYPRASAD',
   summary:
     'Full Stack Developer with 3.5+ years of experience in cybersecurity R&D, building scalable web applications and backend services (MERN & PERN). Experienced in contributing to enterprise security platforms (SIEM, SOAR, EDR/XDR, UEBA, Vulnerability Assessment) and applying DevOps practices for containerization, Terraform IaC, and CI/CD deployments on GCP.',
