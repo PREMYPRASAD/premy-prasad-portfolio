@@ -1,9 +1,29 @@
+# Dependencies & build output
 node_modules/
 dist/
+*.log
+npm-debug.log*
+
+# Environment & secrets (NEVER commit GCP keys)
 .env
 .env.local
+.env.*.local
+gcp-sa-key.json
+*-sa-key.json
+credentials.json
+
+# Terraform
 terraform/.terraform/
 terraform/*.tfstate
 terraform/*.tfstate.*
-terraform/terraform.tfvars
+terraform/*.tfvars
+!terraform/terraform.tfvars.example
+terraform/crash.log
+terraform/override.tf
+terraform/override.tf.json
+
+# Editor & OS files
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
