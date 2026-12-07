@@ -94,6 +94,10 @@ In your GitHub repo go to **Settings → Secrets and variables → Actions → N
 *(Delete `gcp-sa-key.json` from your machine once pasted into GitHub Secrets.)*
 
 ## 5. Deploy!
+<img width="1747" height="947" alt="image" src="https://github.com/user-attachments/assets/f1376a83-b101-44bf-aea2-8905e6f20aaf" />
+
+
+
 
 Push any commit to `main` (or click **Actions → Deploy React Portfolio to GCP → Run workflow**).
 When the workflow finishes, your live HTTPS URL appears directly in the **GitHub Actions Job Summary**!
