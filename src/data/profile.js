@@ -49,12 +49,12 @@ export const experience = [
     location: 'Thiruvananthapuram, India',
     period: '11/2023 – Present',
     bullets: [
-      'Developed full-stack modules and REST APIs for the CDC-ON® platform (SIEM, SOAR, EDR/XDR, and Vulnerability Assessment).',
-      'Built automated security incident response workflows and multi-tenant filtering features.',
-      'Enhanced vulnerability scanning, asset mapping, and backend service reliability.',
+      'Designed and built a product licensing service managing feature entitlements and subscription enforcement across the CDC-ON® platform.',
+      'Engineered end-to-end compliance management features, delivering complete security control mapping, tracking, and reporting workflows.',
+      'Developed a centralized content management module for creating, updating, and administering platform security content.',
+      'Built full-stack modules, REST APIs, threat intelligence feed integrations, automated incident response workflows, and multi-tenant filtering for SIEM, SOAR, EDR/XDR, and Vulnerability Assessment.',
       'Containerized services and automated builds and deployments using Docker, Git, and CI/CD pipelines.',
-      'Protected intellectual property through technical documentation and patent filing support.',
-      'Evaluated emerging full-stack, cybersecurity, and DevOps technologies for product growth.',
+      'Protected intellectual property through technical documentation, patent filing support, and engineering standards.',
     ],
   },
   {
@@ -96,7 +96,7 @@ export const projects = [
     badge: 'Enterprise Product',
     title: 'CDC-ON® Cybersecurity Platform',
     description:
-      'R&D contributions across SIEM, SOAR, EDR/XDR, UEBA, and Vulnerability Assessment — building scalable REST APIs, automated incident workflows, multi-tenant filtering, and containerized releases.',
+      'R&D contributions across SIEM, SOAR, EDR/XDR, UEBA, Threat Intelligence, and Vulnerability Assessment — building a product licensing service, centralized content management, threat feed integrations, end-to-end compliance controls, REST APIs, and containerized deployments.',
     tags: ['Node.js', 'Fastify', 'React.js', 'PostgreSQL', 'Elasticsearch', 'Docker'],
     link: null,
   },
