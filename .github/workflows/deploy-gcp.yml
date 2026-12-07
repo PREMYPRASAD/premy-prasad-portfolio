@@ -1,65 +1,44 @@
-name: Deploy React Portfolio to GCP (Terraform + Cloud Run)
+name: Provision GCP VM with Terraform & Deploy Portfolio
 
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'Terraform action: apply (create/deploy VM) or destroy (delete VM)'
+        required: true
+        default: 'apply'
+        type: choice
+        options:
+          - apply
+          - destroy
 
 env:
-  GCP_REGION: ${{ secrets.GCP_REGION || 'asia-south1' }}
-  ARTIFACT_REPO: portfolio-repo
-  SERVICE_NAME: premy-portfolio
+  GCP_REGION: us-central1
+  GCP_ZONE: us-central1-a
+  VM_NAME: premy-portfolio-vm
+  SSH_USER: premy
 
 jobs:
-  build-and-deploy:
-    name: Build, Push & Terraform Apply
+  terraform-and-deploy:
+    name: Terraform (${{ inputs.action || 'apply' }}) & Deploy to GCP VM
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      id-token: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Verify React production build
+        if: ${{ (inputs.action || 'apply') == 'apply' }}
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install && npm run build
+      - if: ${{ (inputs.action || 'apply') == 'apply' }}
+        run: npm install && npm run build
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Enable APIs & ensure Artifact Registry repository exists
-        run: |
-          gcloud services enable run.googleapis.com artifactregistry.googleapis.com --project="${{ secrets.GCP_PROJECT_ID }}"
-          if ! gcloud artifacts repositories describe "${{ env.ARTIFACT_REPO }}" \
-            --location="${{ env.GCP_REGION }}" \
-            --project="${{ secrets.GCP_PROJECT_ID }}" >/dev/null 2>&1; then
-            gcloud artifacts repositories create "${{ env.ARTIFACT_REPO }}" \
-              --repository-format=docker \
-              --location="${{ env.GCP_REGION }}" \
-              --project="${{ secrets.GCP_PROJECT_ID }}" \
-              --description="Docker images for Premy Prasad React portfolio"
-          fi
-
-      - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
-
-      - name: Build and push Docker image
-        id: build-image
-        run: |
-          IMAGE_URI="${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }}"
-          LATEST_URI="${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/${{ env.SERVICE_NAME }}:latest"
-          docker build -t "$IMAGE_URI" -t "$LATEST_URI" .
-          docker push "$IMAGE_URI"
-          docker push "$LATEST_URI"
-          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
@@ -70,46 +49,105 @@ jobs:
         working-directory: terraform
         run: terraform init
 
-      - name: Import existing GCP resources (if already created without remote state)
+      - name: Import existing GCP VM & Firewall (if already provisioned)
         working-directory: terraform
         continue-on-error: true
         run: |
           terraform import \
             -var="project_id=${{ secrets.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
-            -var="service_name=${{ env.SERVICE_NAME }}" \
-            -var="artifact_repo_name=${{ env.ARTIFACT_REPO }}" \
-            -var="image_url=${{ steps.build-image.outputs.image_uri }}" \
-            google_artifact_registry_repository.portfolio \
-            "projects/${{ secrets.GCP_PROJECT_ID }}/locations/${{ env.GCP_REGION }}/repositories/${{ env.ARTIFACT_REPO }}" || true
+            -var="zone=${{ env.GCP_ZONE }}" \
+            -var="vm_name=${{ env.VM_NAME }}" \
+            -var="ssh_user=${{ env.SSH_USER }}" \
+            -var="ssh_public_key=${{ secrets.VM_SSH_PUBLIC_KEY }}" \
+            google_compute_firewall.allow_http \
+            "projects/${{ secrets.GCP_PROJECT_ID }}/global/firewalls/${{ env.VM_NAME }}-allow-http" || true
+
           terraform import \
             -var="project_id=${{ secrets.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
-            -var="service_name=${{ env.SERVICE_NAME }}" \
-            -var="artifact_repo_name=${{ env.ARTIFACT_REPO }}" \
-            -var="image_url=${{ steps.build-image.outputs.image_uri }}" \
-            google_cloud_run_v2_service.portfolio \
-            "projects/${{ secrets.GCP_PROJECT_ID }}/locations/${{ env.GCP_REGION }}/services/${{ env.SERVICE_NAME }}" || true
+            -var="zone=${{ env.GCP_ZONE }}" \
+            -var="vm_name=${{ env.VM_NAME }}" \
+            -var="ssh_user=${{ env.SSH_USER }}" \
+            -var="ssh_public_key=${{ secrets.VM_SSH_PUBLIC_KEY }}" \
+            google_compute_instance.portfolio_vm \
+            "projects/${{ secrets.GCP_PROJECT_ID }}/zones/${{ env.GCP_ZONE }}/instances/${{ env.VM_NAME }}" || true
 
       - name: Terraform Plan & Apply
+        if: ${{ (inputs.action || 'apply') == 'apply' }}
+        id: tf-apply
         working-directory: terraform
         run: |
           terraform plan \
             -var="project_id=${{ secrets.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
-            -var="service_name=${{ env.SERVICE_NAME }}" \
-            -var="artifact_repo_name=${{ env.ARTIFACT_REPO }}" \
-            -var="image_url=${{ steps.build-image.outputs.image_uri }}"
+            -var="zone=${{ env.GCP_ZONE }}" \
+            -var="vm_name=${{ env.VM_NAME }}" \
+            -var="ssh_user=${{ env.SSH_USER }}" \
+            -var="ssh_public_key=${{ secrets.VM_SSH_PUBLIC_KEY }}"
+
           terraform apply -auto-approve \
             -var="project_id=${{ secrets.GCP_PROJECT_ID }}" \
             -var="region=${{ env.GCP_REGION }}" \
-            -var="service_name=${{ env.SERVICE_NAME }}" \
-            -var="artifact_repo_name=${{ env.ARTIFACT_REPO }}" \
-            -var="image_url=${{ steps.build-image.outputs.image_uri }}"
+            -var="zone=${{ env.GCP_ZONE }}" \
+            -var="vm_name=${{ env.VM_NAME }}" \
+            -var="ssh_user=${{ env.SSH_USER }}" \
+            -var="ssh_public_key=${{ secrets.VM_SSH_PUBLIC_KEY }}"
 
-      - name: Publish Cloud Run URL to Job Summary
+          VM_IP=$(terraform output -raw vm_external_ip)
+          echo "vm_ip=$VM_IP" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for VM SSH & Docker, then Deploy React Container
+        if: ${{ (inputs.action || 'apply') == 'apply' }}
+        env:
+          VM_IP: ${{ steps.tf-apply.outputs.vm_ip }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VM_SSH_PRIVATE_KEY }}" > ~/.ssh/gcp_vm_key
+          chmod 600 ~/.ssh/gcp_vm_key
+
+          echo "Waiting for SSH on $VM_IP..."
+          for i in $(seq 1 24); do
+            if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 -i ~/.ssh/gcp_vm_key "${{ env.SSH_USER }}@$VM_IP" "echo ready" 2>/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+
+          echo "Waiting for Docker installation on VM..."
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/gcp_vm_key "${{ env.SSH_USER }}@$VM_IP" \
+            "for i in \$(seq 1 30); do command -v docker >/dev/null 2>&1 && break; sleep 5; done; sudo systemctl is-active --quiet docker || sudo systemctl start docker"
+
+          echo "Copying project files to VM..."
+          rsync -az --delete \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='terraform' \
+            -e "ssh -o StrictHostKeyChecking=no -i ~/.ssh/gcp_vm_key" \
+            ./ "${{ env.SSH_USER }}@$VM_IP:~/portfolio/"
+
+          echo "Building and starting Docker container on port 80..."
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/gcp_vm_key "${{ env.SSH_USER }}@$VM_IP" << 'REMOTE'
+            set -e
+            cd ~/portfolio
+            sudo docker build -t premy-portfolio:latest .
+            sudo docker rm -f premy-portfolio || true
+            sudo docker run -d --name premy-portfolio --restart unless-stopped -p 80:8080 premy-portfolio:latest
+            sudo docker image prune -f
+          REMOTE
+
+          echo "### Portfolio Live on GCP VM" >> "$GITHUB_STEP_SUMMARY"
+          echo "http://$VM_IP" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Terraform Destroy (Teardown VM & Firewall)
+        if: ${{ inputs.action == 'destroy' }}
         working-directory: terraform
         run: |
-          URL=$(terraform output -raw cloud_run_url)
-          echo "### Deployed Portfolio URL" >> "$GITHUB_STEP_SUMMARY"
-          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+          terraform destroy -auto-approve \
+            -var="project_id=${{ secrets.GCP_PROJECT_ID }}" \
+            -var="region=${{ env.GCP_REGION }}" \
+            -var="zone=${{ env.GCP_ZONE }}" \
+            -var="vm_name=${{ env.VM_NAME }}" \
+            -var="ssh_user=${{ env.SSH_USER }}" \
+            -var="ssh_public_key=${{ secrets.VM_SSH_PUBLIC_KEY }}"
+          echo "### GCP VM & Firewall Destroyed Cleanly" >> "$GITHUB_STEP_SUMMARY"

@@ -1,70 +1,62 @@
-resource "google_project_service" "required_apis" {
-  for_each = toset([
-    "run.googleapis.com",
-    "artifactregistry.googleapis.com",
-  ])
-
+resource "google_project_service" "compute_api" {
   project            = var.project_id
-  service            = each.value
+  service            = "compute.googleapis.com"
   disable_on_destroy = false
 }
 
-resource "google_artifact_registry_repository" "portfolio" {
-  location      = var.region
-  repository_id = var.artifact_repo_name
-  description   = "Docker images for Premy Prasad React portfolio"
-  format        = "DOCKER"
+resource "google_compute_firewall" "allow_http" {
+  name    = "${var.vm_name}-allow-http"
+  network = "default"
 
-  depends_on = [google_project_service.required_apis]
+  allow {
+    protocol = "tcp"
+    ports    = ["80", "443"]
+  }
+
+  source_ranges = ["0.0.0.0/0"]
+  target_tags   = ["portfolio-http"]
+
+  depends_on = [google_project_service.compute_api]
 }
 
-resource "google_cloud_run_v2_service" "portfolio" {
-  name     = var.service_name
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+resource "google_compute_instance" "portfolio_vm" {
+  name         = var.vm_name
+  machine_type = var.machine_type
+  zone         = var.zone
+  tags         = ["portfolio-http"]
 
-  template {
-    scaling {
-      min_instance_count = 0
-      max_instance_count = 3
-    }
-
-    containers {
-      image = var.image_url
-
-      ports {
-        container_port = 8080
-      }
-
-      resources {
-        limits = {
-          cpu    = "1"
-          memory = "256Mi"
-        }
-      }
-
-      startup_probe {
-        http_get {
-          path = "/health"
-          port = 8080
-        }
-        initial_delay_seconds = 2
-        period_seconds        = 5
-        failure_threshold     = 3
-      }
+  boot_disk {
+    initialize_params {
+      image = "ubuntu-os-cloud/ubuntu-2204-lts"
+      size  = 20
+      type  = "pd-standard"
     }
   }
 
-  depends_on = [
-    google_project_service.required_apis,
-    google_artifact_registry_repository.portfolio,
-  ]
-}
+  network_interface {
+    network = "default"
+    access_config {
+      // Ephemeral public IP
+    }
+  }
 
-resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
-  project  = google_cloud_run_v2_service.portfolio.project
-  location = google_cloud_run_v2_service.portfolio.location
-  name     = google_cloud_run_v2_service.portfolio.name
-  role     = "roles/run.invoker"
-  member   = "allUsers"
+  metadata = {
+    ssh-keys = "${var.ssh_user}:${var.ssh_public_key}"
+  }
+
+  metadata_startup_script = <<-EOF
+    #!/bin/bash
+    set -e
+    if ! command -v docker >/dev/null 2>&1; then
+      apt-get update -y
+      apt-get install -y docker.io
+      systemctl enable --now docker
+    fi
+    usermod -aG docker ${var.ssh_user} || true
+  EOF
+
+  depends_on = [
+    google_project_service.compute_api,
+    google_compute_firewall.allow_http,
+  ]
 }

@@ -1,9 +1,9 @@
-output "cloud_run_url" {
-  description = "Live HTTPS URL of the deployed portfolio on GCP Cloud Run"
-  value       = google_cloud_run_v2_service.portfolio.uri
+output "vm_external_ip" {
+  description = "Public External IP address of the Compute Engine VM"
+  value       = google_compute_instance.portfolio_vm.network_interface[0].access_config[0].nat_ip
 }
 
-output "artifact_registry_repository" {
-  description = "Artifact Registry Docker repository path"
-  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.portfolio.repository_id}"
+output "portfolio_url" {
+  description = "Live HTTP URL of the portfolio running on the GCP VM"
+  value       = "http://${google_compute_instance.portfolio_vm.network_interface[0].access_config[0].nat_ip}"
 }

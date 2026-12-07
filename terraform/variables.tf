@@ -4,24 +4,37 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "GCP region for Artifact Registry and Cloud Run"
+  description = "GCP region"
   type        = string
-  default     = "asia-south1"
+  default     = "us-central1"
 }
 
-variable "service_name" {
-  description = "Cloud Run service name"
+variable "zone" {
+  description = "GCP zone for the Compute Engine VM"
   type        = string
-  default     = "premy-portfolio"
+  default     = "us-central1-a"
 }
 
-variable "artifact_repo_name" {
-  description = "Artifact Registry Docker repository name"
+variable "vm_name" {
+  description = "Compute Engine VM instance name"
   type        = string
-  default     = "portfolio-repo"
+  default     = "premy-portfolio-vm"
 }
 
-variable "image_url" {
-  description = "Full container image URI in Artifact Registry"
+variable "machine_type" {
+  description = "Compute Engine machine type (e2-micro is Always Free eligible in us-central1)"
   type        = string
+  default     = "e2-micro"
+}
+
+variable "ssh_user" {
+  description = "Linux username for SSH deployment"
+  type        = string
+  default     = "premy"
+}
+
+variable "ssh_public_key" {
+  description = "SSH public key injected into the VM for GitHub Actions deployment"
+  type        = string
+  sensitive   = true
 }
