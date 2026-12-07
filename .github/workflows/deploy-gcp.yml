@@ -119,9 +119,16 @@ jobs:
             sleep 5
           done
 
-          echo "Waiting for Docker installation on VM..."
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/gcp_vm_key "${{ env.SSH_USER }}@$VM_IP" \
-            "for i in \$(seq 1 30); do command -v docker >/dev/null 2>&1 && break; sleep 5; done; sudo systemctl is-active --quiet docker || sudo systemctl start docker"
+          echo "Ensuring Docker is installed and running on VM..."
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/gcp_vm_key "${{ env.SSH_USER }}@$VM_IP" << 'INSTALL_DOCKER'
+            set -e
+            if ! command -v docker >/dev/null 2>&1; then
+              sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=180 update -y
+              sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=180 install -y docker.io
+            fi
+            sudo systemctl enable --now docker
+            sudo usermod -aG docker "$USER" || true
+          INSTALL_DOCKER
 
           echo "Copying project files to VM..."
           rsync -az --delete \
