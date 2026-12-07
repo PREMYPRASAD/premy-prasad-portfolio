@@ -23,6 +23,10 @@ jobs:
     name: Terraform (${{ inputs.action || 'apply' }}) & Deploy to GCP VM
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,10 +39,11 @@ jobs:
       - if: ${{ (inputs.action || 'apply') == 'apply' }}
         run: npm install && npm run build
 
-      - name: Authenticate to Google Cloud
+      - name: Authenticate to Google Cloud (Keyless WIF)
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
@@ -103,7 +108,7 @@ jobs:
           VM_IP: ${{ steps.tf-apply.outputs.vm_ip }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.VM_SSH_PRIVATE_KEY }}" > ~/.ssh/gcp_vm_key
+          printf '%s\n' "${{ secrets.VM_SSH_PRIVATE_KEY || secrets.VM_SSH_KEY }}" > ~/.ssh/gcp_vm_key
           chmod 600 ~/.ssh/gcp_vm_key
 
           echo "Waiting for SSH on $VM_IP..."
